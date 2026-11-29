@@ -53,7 +53,7 @@ fn apply_decision(decision: Decision) -> u32 {
 pub fn xdp_veth_toy(ctx: XdpContext) -> u32 {
     match try_xdp_veth_toy(ctx) {
         Ok(ret) => ret,
-        Err(_) => xdp_action::XDP_PASS,
+        Err(_) => apply_decision(decide_packet(true, true, None)),
     }
 }
 
@@ -68,7 +68,7 @@ fn try_xdp_veth_toy(ctx: XdpContext) -> Result<u32, ()> {
     let ip = unsafe { &*ptr_at::<Ipv4Hdr>(&ctx, EthHdr::LEN)? };
     let ihl = ip.ihl() as usize;
     if ihl < Ipv4Hdr::LEN {
-        let dec = decide_packet(true, false, None);
+        let dec = decide_packet(true, true, None);
         return Ok(apply_decision(dec));
     }
 

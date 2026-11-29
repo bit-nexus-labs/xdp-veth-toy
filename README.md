@@ -12,7 +12,7 @@ The eBPF program attaches to the ingress of a virtual network interface (`veth_b
   - `udp_9000`: UDP packets destined for port 9000.
   - `dropped_9999`: UDP packets destined for port 9999.
   - `not_udp`: Non-IPv4 or non-UDP packets (e.g. ARP, ICMP, IPv6 control traffic). Note that this counter varies between runs (typically 8 or 9) depending on background ARP and IPv6 neighbor discovery; the assertion checks `>= 2` for this reason.
-  - `malformed`: Packets failing IPv4/UDP length constraints.
+  - `malformed`: Truncated headers or an invalid IPv4 header length; packets are passed.
 - **Drops** packets destined for UDP port **9999** (`XDP_DROP`).
 - **Passes** all other packets (`XDP_PASS`), including port 9000 and control protocols like ARP and ICMP ping.
 
@@ -144,6 +144,7 @@ Generic mode does not depend on driver support, so it is the safe and universal 
 - **Virtual Cable, Not Physical NIC:** Testing over a `veth` pair validates protocol parsing and filtering logic correctness in isolated namespaces, without asserting hardware line-rate throughput.
 - **Codebase Size Budget:** Total Rust line count is 360 lines (including 80 lines of unit tests and 44 lines of build scripts), slightly above the ~300 line target for the core logic, while keeping every individual function under 35 lines.
 - **Single-Machine Testing:** This program has only been verified on the test machine described under Prerequisites.
+- **Malformed Packet Coverage:** The demo does not send truncated or malformed packets, so the `malformed` counter is not exercised by `scripts/demo.sh`.
 
 ---
 
@@ -156,4 +157,4 @@ Generic mode does not depend on driver support, so it is the safe and universal 
 
 ## How this was made
 
-I did not type this code myself. I chose the assignment (week 4 of the SVM Engineering course) and the design goals; a coding agent running on Gemini in Antigravity wrote the Rust code and the scripts; Claude (by Anthropic) wrote the task description and reviewed the results. Review found real mistakes that were fixed before publishing, for example the first version of the process check in `ebpf-sched-toy` used a heuristic that could not prove which process was measured, and it was replaced by matching the kernel command name. The demo scripts were run on my own machine (WSL2); the outputs in this README are from those runs. I will explain the design and the results in the review.
+I did not type this code myself. I chose the assignment (week 4 of the SVM Engineering course) and the design goals; a coding agent running on Gemini in Antigravity wrote the Rust code and the scripts; Claude (by Anthropic) wrote the task description and reviewed the results. Review found real mistakes that were fixed before publishing, for example a counter (`malformed`) that the first version never incremented, and a claim about native XDP on veth that I had not verified. The demo scripts were run on my own machine (WSL2); the outputs in this README are from those runs. I will explain the design and the results in the review.
